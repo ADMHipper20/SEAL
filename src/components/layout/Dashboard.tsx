@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useEffect, useTransition, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   TrendingUp,
@@ -12,6 +12,7 @@ import {
 import type { Snapshot } from '@/app/lib/data';
 import type { AboutSubTab, PondVisualMode, PrimaryTab } from '@/app/lib/water';
 import { Navbar, type ThemeMode } from '@/components/layout/Navbar';
+import { Footer } from '@/components/layout/Footer';
 import { OverviewView } from '@/components/dashboard/OverviewView';
 import { ForecastView } from '@/components/dashboard/ForecastView';
 import { WaterQualityView } from '@/components/dashboard/WaterQualityView';
@@ -21,6 +22,7 @@ import { DeviceStatusView } from '@/components/dashboard/DeviceStatusView';
 
 const THEME_STORAGE_KEY = 'seal_theme_mode';
 const VISUAL_MODE_STORAGE_KEY = 'seal_pond_visual_mode';
+const REVIEWED_ALERTS_STORAGE_KEY = 'seal_reviewed_alerts_v1';
 const LIVE_POLL_INTERVAL_SECONDS = 5;
 
 interface DashboardProps {
@@ -32,11 +34,11 @@ const ABOUT_SUB_TABS: Array<{
   label: string;
   icon: React.ReactNode;
 }> = [
-  { id: 'forecast', label: 'Forecast', icon: <TrendingUp size={14} /> },
-  { id: 'water_quality', label: 'Water Quality', icon: <Droplets size={14} /> },
-  { id: 'alerts', label: 'Alerts', icon: <AlertTriangle size={14} /> },
-  { id: 'history', label: 'History', icon: <History size={14} /> },
-  { id: 'device', label: 'Device', icon: <Cpu size={14} /> },
+  { id: 'forecast', label: 'Forecast', icon: <TrendingUp size={15} aria-hidden="true" /> },
+  { id: 'water_quality', label: 'Water Quality', icon: <Droplets size={15} aria-hidden="true" /> },
+  { id: 'alerts', label: 'Alerts', icon: <AlertTriangle size={15} aria-hidden="true" /> },
+  { id: 'history', label: 'History', icon: <History size={15} aria-hidden="true" /> },
+  { id: 'device', label: 'Device', icon: <Cpu size={15} aria-hidden="true" /> },
 ];
 
 export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
@@ -48,18 +50,86 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
   const [livePolling, setLivePolling] = useState<boolean>(true);
   const [secondsLeft, setSecondsLeft] = useState<number>(LIVE_POLL_INTERVAL_SECONDS);
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [reviewedAlertIds, setReviewedAlertIds] = useState<Set<string>>(() => new Set());
 
+  // Hydrate persisted theme, visual mode, and reviewed alert IDs from localStorage
   useEffect(() => {
     try {
       const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode | null;
       if (savedTheme === 'system' || savedTheme === 'light' || savedTheme === 'dark') {
         setThemeMode(savedTheme);
       }
+
+      const savedVisual = window.localStorage.getItem(VISUAL_MODE_STORAGE_KEY);
+      if (savedVisual === 'image' || savedVisual === 'video' || savedVisual === 'off') {
+        setVisualMode(savedVisual);
+      }
+
+      const savedReviewed = window.localStorage.getItem(REVIEWED_ALERTS_STORAGE_KEY);
+      if (savedReviewed) {
+        const parsed: unknown = JSON.parse(savedReviewed);
+        if (Array.isArray(parsed)) {
+          const validIds = parsed.filter((item): item is string => typeof item === 'string');
+          setReviewedAlertIds(new Set(validIds));
+        }
+      }
+    } catch {
+      // Ignore storage access or malformed JSON errors
+    }
+  }, []);
+
+  // Persist reviewed alerts safely
+  const persistReviewedAlerts = useCallback((next: Set<string>) => {
+    try {
+      // Cap stored IDs to prevent unbounded localStorage growth over months of uptime
+      const arr = Array.from(next).slice(-300);
+      window.localStorage.setItem(REVIEWED_ALERTS_STORAGE_KEY, JSON.stringify(arr));
     } catch {
       // Ignore storage access errors
     }
   }, []);
 
+  const handleToggleAlertReviewed = useCallback(
+    (id: string) => {
+      setReviewedAlertIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        persistReviewedAlerts(next);
+        return next;
+      });
+    },
+    [persistReviewedAlerts],
+  );
+
+  const handleMarkAllAlertsReviewed = useCallback(() => {
+    setReviewedAlertIds((prev) => {
+      const next = new Set(prev);
+      for (const a of snapshot.alerts) {
+        next.add(a.id);
+      }
+      persistReviewedAlerts(next);
+      return next;
+    });
+  }, [snapshot.alerts, persistReviewedAlerts]);
+
+  const handleClearReviewedAlerts = useCallback(() => {
+    setReviewedAlertIds((prev) => {
+      const next = new Set(prev);
+      for (const a of snapshot.alerts) {
+        next.delete(a.id);
+      }
+      persistReviewedAlerts(next);
+      return next;
+    });
+  }, [snapshot.alerts, persistReviewedAlerts]);
+
+  const unreviewedAlertCount = useMemo(
+    () => snapshot.alerts.filter((a) => !reviewedAlertIds.has(a.id)).length,
+    [snapshot.alerts, reviewedAlertIds],
+  );
+
+  // Sync theme to document root
   useEffect(() => {
     const root = document.documentElement;
     const applyTheme = () => {
@@ -97,17 +167,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
     }
   };
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(VISUAL_MODE_STORAGE_KEY);
-      if (saved === 'image' || saved === 'video' || saved === 'off') {
-        setVisualMode(saved);
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-  }, []);
-
+  // 5-second live polling timer
   useEffect(() => {
     if (!livePolling) return;
     const timer = setInterval(() => {
@@ -155,20 +215,27 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
   const openAboutSection = (sub: AboutSubTab) => {
     setPrimaryTab('about');
     setAboutSubTab(sub);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handlePrimaryTabChange = (tab: PrimaryTab) => {
+    setPrimaryTab(tab);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   return (
-    <div className="app-container">
-      <div
-        className="app-main"
-        style={{ width: '100%', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
-      >
+    <div className="app-container seal-shell">
+      <div className="app-main seal-shell__main">
         <Navbar
           primaryTab={primaryTab}
           aboutSubTab={aboutSubTab}
-          onPrimaryTabChange={setPrimaryTab}
+          onPrimaryTabChange={handlePrimaryTabChange}
           onOpenAboutSubTab={openAboutSection}
-          unreadAlertCount={snapshot.alerts.length}
+          unreadAlertCount={unreviewedAlertCount}
           mode={snapshot.mode}
           lastReadingAt={snapshot.lastReadingAt}
           livePolling={livePolling}
@@ -183,7 +250,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
         {primaryTab === 'about' && (
           <div className="about-subnav-bar">
             <div className="about-subnav-inner">
-              <div className="pond-toggle-glass-pill about-subnav-pill" role="tablist" aria-label="About Sections">
+              <div
+                className="pond-toggle-glass-pill about-subnav-pill"
+                role="tablist"
+                aria-label="About Sections"
+              >
                 {ABOUT_SUB_TABS.map((tab) => (
                   <button
                     key={tab.id}
@@ -195,8 +266,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
                   >
                     {tab.icon}
                     <span>{tab.label}</span>
-                    {tab.id === 'alerts' && snapshot.alerts.length > 0 && (
-                      <span className="top-pill-badge">{snapshot.alerts.length}</span>
+                    {tab.id === 'alerts' && unreviewedAlertCount > 0 && (
+                      <span
+                        className="top-pill-badge"
+                        title={`${unreviewedAlertCount} unreviewed alerts`}
+                      >
+                        {unreviewedAlertCount}
+                      </span>
                     )}
                   </button>
                 ))}
@@ -206,14 +282,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
         )}
 
         <main
-          className="dashboard-content"
-          style={{
-            padding: primaryTab === 'overview' ? '0' : '20px 20px 40px',
-            flex: 1,
-            minHeight: 0,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-          }}
+          className={`dashboard-content ${
+            primaryTab === 'overview' ? 'dashboard-content--overview' : 'dashboard-content--subpage'
+          }`}
         >
           {primaryTab === 'overview' && (
             <OverviewView
@@ -228,6 +299,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
               onNavigateToForecast={() => openAboutSection('forecast')}
               onNavigateToWaterQuality={() => openAboutSection('water_quality')}
               onNavigateToAlerts={() => openAboutSection('alerts')}
+              reviewedAlertIds={reviewedAlertIds}
+              onToggleAlertReviewed={handleToggleAlertReviewed}
             />
           )}
 
@@ -252,7 +325,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
           )}
 
           {primaryTab === 'about' && aboutSubTab === 'alerts' && (
-            <AlertsView alerts={snapshot.alerts} />
+            <AlertsView
+              alerts={snapshot.alerts}
+              reviewedIds={reviewedAlertIds}
+              onToggleReviewed={handleToggleAlertReviewed}
+              onMarkAllReviewed={handleMarkAllAlertsReviewed}
+              onClearReviewed={handleClearReviewedAlerts}
+            />
           )}
 
           {primaryTab === 'about' && aboutSubTab === 'history' && (
@@ -268,6 +347,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
             />
           )}
         </main>
+
+        <Footer
+          mode={snapshot.mode}
+          lastReadingAt={snapshot.lastReadingAt}
+          unreviewedAlertCount={unreviewedAlertCount}
+          onPrimaryTabChange={handlePrimaryTabChange}
+          onOpenAboutSubTab={openAboutSection}
+        />
       </div>
     </div>
   );

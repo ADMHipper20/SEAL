@@ -58,7 +58,7 @@ export const HistoricalDataView: React.FC<HistoricalDataViewProps> = ({ history7
     const link = document.createElement('a');
     link.setAttribute('href', encodeURI(csvContent));
     const tag = mode === 'placeholder' ? 'placeholder_3sensors' : 'live_3sensors';
-    link.setAttribute('download', `seal_30min_medians_${tag}.csv`);
+    link.setAttribute('download', `plas_30min_medians_${tag}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -163,7 +163,12 @@ export const HistoricalDataView: React.FC<HistoricalDataViewProps> = ({ history7
 
       {/* Table */}
       <div className="glass-panel" style={{ padding: '16px 18px' }}>
-        <div className="forecast-view__table-wrap">
+        <div
+          className="forecast-view__table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Historical 30-Minute Median Readings Table"
+        >
           <table className="forecast-view__table">
             <thead>
               <tr>
@@ -210,22 +215,13 @@ export const HistoricalDataView: React.FC<HistoricalDataViewProps> = ({ history7
         </div>
 
         {/* Pagination */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingTop: '14px',
-            fontSize: '13px',
-            color: 'var(--text-secondary)',
-          }}
-        >
+        <div className="history-pagination-bar">
           <span>
-            Showing {(page - 1) * rowsPerPage + 1}–
+            Showing {filteredRows.length === 0 ? 0 : (page - 1) * rowsPerPage + 1}–
             {Math.min(page * rowsPerPage, filteredRows.length)} of {filteredRows.length} bins (30-min medians)
           </span>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="history-pagination-bar__controls">
             <button
               type="button"
               className="param-tab-btn"

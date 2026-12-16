@@ -31,6 +31,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+#define BLYNK_TEMPLATE_ID "TMPL6X-gasUkY"
+#define BLYNK_TEMPLATE_NAME "SEAL"
+#define BLYNK_AUTH_TOKEN "uGVCF8YPWAhm3_3Hdpcmo-jQSo11URUg"
+
 WIB = timezone(timedelta(hours=7))
 ROOT_DIR = Path(__file__).resolve().parents[1]
 LIVE_CSV = ROOT_DIR / "data" / "readings.csv"
@@ -54,6 +58,24 @@ def fetch_blynk_pins(server: str, token: str, pins: list[str], timeout: int = 10
     """Calls Blynk Cloud REST API: GET /external/api/get?token=...&v0&v1&v2"""
     query = f"token={urllib.parse.quote(token)}&" + "&".join(pins)
     url = f"{server.rstrip('/')}/external/api/get?{query}"
+    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        body = resp.read().decode("utf-8").strip()
+        return json.loads(body)
+
+
+def check_blynk_connected(server: str, token: str, timeout: int = 10) -> bool:
+    """Calls Blynk Cloud REST API: GET /external/api/isHardwareConnected?token=..."""
+    url = f"{server.rstrip('/')}/external/api/isHardwareConnected?token={urllib.parse.quote(token)}"
+    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        body = resp.read().decode("utf-8").strip().lower()
+        return body == "true"
+
+
+def fetch_all_blynk_pins(server: str, token: str, timeout: int = 10) -> dict:
+    """Calls Blynk Cloud REST API: GET /external/api/getAll?token=..."""
+    url = f"{server.rstrip('/')}/external/api/getAll?token={urllib.parse.quote(token)}"
     req = urllib.request.Request(url, headers={"Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         body = resp.read().decode("utf-8").strip()
@@ -117,10 +139,57 @@ def main() -> int:
         action="store_true",
         help="Archive bench-test data/readings.csv to data/readings_bench_backup.csv and return to PLACEHOLDER mode",
     )
+    parser.add_argument(
+        "--diagnose",
+        action="store_true",
+        help="Inspect Blynk hardware online status and print ALL Virtual Pins returned by Blynk Cloud",
+    )
+    parser.add_argument(
+        "--allow-offline",
+        action="store_true",
+        help="Allow posting last-known Blynk pin values even when ESP32 is reported offline (not recommended; default skips offline defaults per Rule R10)",
+    )
     args = parser.parse_args()
 
     if args.reset_live:
         return reset_live_log()
+
+    if args.diagnose:
+        if not args.token:
+            print("ERROR: --diagnose requires --token <BLYNK_AUTH_TOKEN>.", file=sys.stderr)
+            return 1
+        print(f"=== SEAL Blynk Full Diagnostic ({args.server}) ===")
+        try:
+            connected = check_blynk_connected(args.server, args.token)
+            all_pins = fetch_all_blynk_pins(args.server, args.token)
+            print(f"1. Hardware Connected (isHardwareConnected): {'ONLINE (true)' if connected else 'OFFLINE (false)'}")
+            print(f"2. All Virtual Pins in Blynk (getAll):       {json.dumps(all_pins)}")
+            non_zero = {k: v for k, v in all_pins.items() if str(v) not in ("0", "0.0", "", "None")}
+            print(f"3. Non-zero pins detected:                   {json.dumps(non_zero) if non_zero else 'NONE (all pins are 0 or empty)'}")
+            if not connected:
+                print(
+                    "\nDIAGNOSIS: The ESP32 is NOT connected to Blynk Cloud for this token.\n"
+                    "           Blynk returns default '0' for every datastream on an offline device.\n"
+                    "           Fix: Make sure the ESP32 is powered on, connected to Wi-Fi, AND flashed\n"
+                    "           with this exact BLYNK_AUTH_TOKEN (or use the token already flashed in the ESP32)."
+                )
+            elif not non_zero:
+                print(
+                    "\nDIAGNOSIS: The ESP32 IS online, but all Virtual Pins are currently 0.\n"
+                    "           Check sensor wiring / probe power inside the box or EE's Virtual Pin mapping."
+                )
+            else:
+                print(
+                    "\nDIAGNOSIS: ESP32 is online with live non-zero data!\n"
+                    "           Pass the matching pin names above to --temp-pin, --ph-pin, --turb-pin."
+                )
+            return 0
+        except urllib.error.HTTPError as e:
+            print(f"HTTP ERROR {e.code}: {e.read().decode('utf-8', errors='ignore')}", file=sys.stderr)
+            return 1
+        except Exception as e:
+            print(f"CONNECTION ERROR: {e}", file=sys.stderr)
+            return 1
 
     if not args.simulate and not args.token:
         print(
@@ -151,6 +220,16 @@ def main() -> int:
                     "turbidity_ntu": round(1.8 + 0.4 * abs(math.sin(step * 0.6)), 2),
                 }
             else:
+                if not args.allow_offline and not check_blynk_connected(args.server, args.token):
+                    print(
+                        f"[{now_wib}] SKIP (HARDWARE OFFLINE): ESP32 is NOT connected to Blynk Cloud for this token "
+                        f"— refusing to log default/stale 0 values (Rule R10). Run with --diagnose for details."
+                    )
+                    if max_iters > 0 and step >= max_iters:
+                        break
+                    time.sleep(max(0.5, args.interval))
+                    continue
+
                 raw = fetch_blynk_pins(args.server, args.token, pins)
                 payload = {
                     "timestamp": now_wib,

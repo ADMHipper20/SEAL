@@ -144,7 +144,7 @@ export const DeviceStatusView: React.FC<DeviceStatusViewProps> = ({
                   3 Automated Probes (EE BOM)
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                  ESP32S CH340 + ADS1115 16-bit ADC
+                  ESP32-WROOM-32 (CP2102) · GPIO 4 / 34 / 35 · 16×2 I2C LCD
                 </div>
               </div>
             </div>
@@ -309,7 +309,7 @@ Content-Type: application/json
             <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>
               Option B (Zero EE Code Change): Local Blynk Poller
             </strong>
-            Run <code>python scripts/blynk_bridge.py</code> on the SEAL server/laptop to poll Blynk&apos;s REST API (<code>V0, V1, V2</code>) and forward readings to <code>http://localhost:3000/api/readings</code>.
+            Run <code>python blynk/bridge_runner.py</code> on the PLAS server/laptop (or via Docker Compose <code>bridge</code> service) to poll Blynk&apos;s REST API (<code>V0, V1, V2</code>) and forward readings to <code>http://localhost:3000/api/readings</code>.
           </div>
           <div style={{ background: 'var(--bg-inset)', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-light)' }}>
             <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '4px' }}>

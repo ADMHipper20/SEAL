@@ -178,14 +178,19 @@ export const WaterQualityView: React.FC<WaterQualityViewProps> = ({
         </div>
 
         {/* All-3-Sensors Reference Matrix */}
-        <div className="forecast-view__table-wrap">
+        <div
+          className="forecast-view__table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Literature-Based Fuzzy Specification Matrix"
+        >
           <table className="forecast-view__table fuzzy-spec-table">
             <thead>
               <tr>
-                <th style={{ width: '20%' }}>Parameter</th>
-                <th style={{ width: '18%' }}>Optimum (μ = 1)</th>
-                <th style={{ width: '22%' }}>Trapezoid (a, b, c, d)</th>
-                <th style={{ width: '40%' }}>Published Literature Reference</th>
+                <th>Parameter</th>
+                <th>Optimum (μ = 1)</th>
+                <th>Trapezoid (a, b, c, d)</th>
+                <th>Published Literature Reference</th>
               </tr>
             </thead>
             <tbody>

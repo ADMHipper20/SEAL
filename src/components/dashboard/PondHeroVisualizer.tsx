@@ -11,6 +11,7 @@ import {
   MapPin,
   Clock,
   Waves,
+  X,
 } from 'lucide-react';
 import type { Point } from '@/app/lib/data';
 import { formatDateTimeSecondsGmt7 } from '@/app/lib/format';
@@ -93,6 +94,15 @@ export const PondHeroVisualizer: React.FC<PondHeroVisualizerProps> = ({
       });
     }
   }, [visualMode]);
+
+  useEffect(() => {
+    if (!chartOverlayOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setChartOverlayOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [chartOverlayOpen]);
 
   const isConnected = !offline;
 
@@ -218,8 +228,22 @@ export const PondHeroVisualizer: React.FC<PondHeroVisualizerProps> = ({
 
         {/* Interactive Chart Overlay inside Full-Bleed Hero */}
         {chartOverlayOpen && (
-          <div className="pond-chart-wrapper">
+          <div className="pond-chart-wrapper" role="region" aria-label="Interactive Telemetry Chart Overlay">
             <div className="pond-chart-inner">
+              <div className="pond-chart-overlay-bar">
+                <span className="pond-chart-overlay-bar__title">
+                  Interactive Telemetry Overlay ({effectiveRange === '5s' ? 'Live 5s' : effectiveRange})
+                </span>
+                <button
+                  type="button"
+                  className="pond-chart-close-btn"
+                  onClick={() => setChartOverlayOpen(false)}
+                  aria-label="Close chart overlay and return to 3D tank view"
+                >
+                  <X size={15} aria-hidden="true" />
+                  <span>Close Graph</span>
+                </button>
+              </div>
               <TrendChart
                 history={history24h}
                 liveStream5s={liveStream5s}
@@ -267,7 +291,7 @@ export const PondHeroVisualizer: React.FC<PondHeroVisualizerProps> = ({
                 </div>
 
                 <div className="pond-subspecies-text">
-                  {TARGET_SPECIES.commonName} (<em>{TARGET_SPECIES.scientificName}</em>) · ESP32S CH340 + ADS1115
+                  {TARGET_SPECIES.commonName} (<em>{TARGET_SPECIES.scientificName}</em>) · ESP32-WROOM-32 (CP2102) · PLAS
                 </div>
 
                 <div className="pond-meta-location-row">

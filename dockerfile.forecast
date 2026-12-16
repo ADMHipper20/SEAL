@@ -1,0 +1,12 @@
+# PLAS (Precision Lobster Aquaculture System) — Python Forecast Runner
+# Runs `src/app/(core)/forecast.py` on demand or via scheduled cron to refresh `data/forecast.json`.
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install only the classical time-series dependencies required by forecast.py
+RUN pip install --no-cache-dir numpy pandas statsmodels
+
+COPY ["src/app/(core)/forecast.py", "src/app/(core)/forecast.py"]
+
+CMD ["python", "src/app/(core)/forecast.py"]

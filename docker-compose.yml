@@ -1,6 +1,7 @@
 services:
+  # 1. PLAS Next.js 16.4.6 Dashboard (Hardened Chainguard Node, 0 CVEs)
   web:
-    image: seal-web:latest
+    image: plas-web:latest
     build:
       context: .
       dockerfile: dockerfile
@@ -11,11 +12,50 @@ services:
       - ./data:/app/data
     restart: unless-stopped
 
+  # 2. Zero-Dependency Python Blynk -> PLAS Bridge (Chainguard Python stdlib)
+  bridge:
+    image: cgr.dev/chainguard/python:latest
+    working_dir: /app
+    command: ["blynk/bridge_runner.py"]
+    environment:
+      - PLAS_API_URL=http://web:3000/api/readings
+    volumes:
+      - ./blynk:/app/blynk:ro
+      - ./scripts:/app/scripts:ro
+      - ./data:/app/data
+    depends_on:
+      - web
+    restart: unless-stopped
+
+  # 3. On-Demand ARIMA/VAR Forecast Generator (`docker compose --profile forecast run --rm forecast`)
+  forecast:
+    image: plas-forecast:latest
+    build:
+      context: .
+      dockerfile: dockerfile.forecast
+    profiles:
+      - forecast
+    volumes:
+      - ./data:/app/data
+
+  # 4. Optional Public HTTPS Tunnel (`docker compose --profile tunnel up -d`)
   cloudflared:
     image: cloudflare/cloudflared:latest
+    profiles:
+      - tunnel
     command: tunnel --no-autoupdate run
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
     depends_on:
       - web
+    restart: unless-stopped
+
+  # 5. Optional Self-Hosted MQTT Broker (`docker compose --profile mqtt up -d`)
+  #    100% free & unlimited (for skom.my.id / lobsterfarm.cloud without Blynk 100k cap)
+  mosquitto:
+    image: eclipse-mosquitto:2
+    profiles:
+      - mqtt
+    ports:
+      - "1883:1883"
     restart: unless-stopped

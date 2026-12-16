@@ -15,13 +15,19 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SEAL — Pearl Lobster (P. ornatus) Tank Water-Quality Monitoring & Forecasting",
+  title: "PLAS — Precision Lobster Aquaculture System (P. ornatus)",
   description:
-    "Literature-grounded fuzzy suitability inference (FWQI) and classical statistical time-series forecasting (ARIMA / SARIMA / VAR) for Pearl Lobster (Panulirus ornatus) holding tank telemetry (GMT+7).",
+    "Precision Lobster Aquaculture System (PLAS): literature-grounded fuzzy suitability inference (FWQI) and classical statistical time-series forecasting (ARIMA / SARIMA / VAR) for Pearl Lobster (Panulirus ornatus) holding tank telemetry (GMT+7).",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0f17",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f8fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1117" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

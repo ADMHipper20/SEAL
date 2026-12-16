@@ -31,6 +31,8 @@ interface OverviewViewProps {
   onNavigateToForecast: () => void;
   onNavigateToWaterQuality: () => void;
   onNavigateToAlerts: () => void;
+  reviewedAlertIds: ReadonlySet<string>;
+  onToggleAlertReviewed: (id: string) => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -45,6 +47,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onNavigateToForecast,
   onNavigateToWaterQuality,
   onNavigateToAlerts,
+  reviewedAlertIds,
+  onToggleAlertReviewed,
 }) => {
   const [selectedSensor, setSelectedSensor] = useState<SensorKey>('temperature_c');
   // Shared time-range state ('5s' | '24h' | '7d') synced across CurrentConditionsCard, PondHero, and TrendChart
@@ -247,9 +251,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             </div>
           </section>
 
-          {/* Right Panel: Threshold Alerts */}
+          {/* Right Panel: Threshold Alerts (Synchronized with AlertsView & Navbar badge) */}
           <BentoAlertsList
             alerts={snapshot.alerts}
+            reviewedIds={reviewedAlertIds}
+            onToggleReviewed={onToggleAlertReviewed}
             offline={snapshot.offline}
             mode={snapshot.mode}
             onNavigateToAlerts={onNavigateToAlerts}

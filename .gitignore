@@ -10,6 +10,12 @@
 !.yarn/releases
 !.yarn/versions
 
+# python bytecode & caches (never commit compiled config.pyc!)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
 # testing
 /coverage
 
@@ -30,9 +36,16 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env & hardware secrets
+.env
 .env*
 !.env.example
+blynk/config.py
+blynk/arduino/**/secrets.h
+
+# local runtime / bench-test telemetry logs (Rule R1: fresh deploys start clean)
+data/readings.csv
+data/readings_bench_backup.csv
 
 # vercel
 .vercel
@@ -40,5 +53,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-.env

@@ -53,6 +53,23 @@ interface InteractivePoint {
   horizonLabel?: string;
 }
 
+const SENSOR_Y_BOUNDS: Record<SensorKey, [number, number]> = {
+  temperature_c: [18, 34],
+  ph: [6.5, 9.5],
+  turbidity_ntu: [0, 30],
+};
+
+function sensorAxisExtent(key: SensorKey, values: (number | null)[]): [number, number] {
+  const [baseLo, baseHi] = SENSOR_Y_BOUNDS[key];
+  const valid = values.filter((v): v is number => v != null && Number.isFinite(v));
+  if (valid.length === 0) return [baseLo, baseHi];
+  const dataMin = Math.min(...valid);
+  const dataMax = Math.max(...valid);
+  const lo = dataMin < baseLo ? Math.floor(dataMin - (baseHi - baseLo) * 0.08) : baseLo;
+  const hi = dataMax > baseHi ? Math.ceil(dataMax + (baseHi - baseLo) * 0.08) : baseHi;
+  return [key === 'turbidity_ntu' ? Math.max(0, lo) : lo, hi];
+}
+
 export function TrendChart({
   history,
   liveStream5s = [],
@@ -113,7 +130,7 @@ export function TrendChart({
   );
 
   const allVals = useMemo(() => [...histVals, ...fcVals], [histVals, fcVals]);
-  const [lo, hi] = useMemo(() => paddedExtent(allVals, 0.18), [allVals]);
+  const [lo, hi] = useMemo(() => sensorAxisExtent(selected, allVals), [selected, allVals]);
 
   const totalSteps = Math.max(allSeriesPoints.length - 1, 1);
   const xOf = (i: number) => PAD_L + (i / totalSteps) * PLOT_W;

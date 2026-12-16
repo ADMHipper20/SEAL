@@ -234,7 +234,12 @@ export const ForecastView: React.FC<ForecastViewProps> = ({
             </p>
           </div>
 
-          <div className="forecast-view__table-wrap">
+          <div
+            className="forecast-view__table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Water-Quality Status Forecast Evaluation Table"
+          >
             <table className="forecast-view__table">
               <thead>
                 <tr>
@@ -287,7 +292,12 @@ export const ForecastView: React.FC<ForecastViewProps> = ({
             </p>
           </div>
 
-          <div className="forecast-view__table-wrap">
+          <div
+            className="forecast-view__table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Per-Sensor Forecast Skill vs Persistence Table"
+          >
             <table className="forecast-view__table">
               <thead>
                 <tr>
