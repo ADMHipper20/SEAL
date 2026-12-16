@@ -17,7 +17,7 @@ This guidebook documents the **exact physical wiring, calibration constants, Wi-
 | **16×2 I2C LCD** (PCF8574) | `SDA = GPIO 21`, `SCL = GPIO 22` | Address `0x27` (auto-scans `0x27` & `0x3F`); shows 1-decimal `NTU: 0.5` | — | `PIN_I2C_SDA = 21`, `PIN_I2C_SCL = 22` |
 | **Wi-Fi Reset Button** | `GPIO 0` (`BOOT` button on ESP32) | Hold **3 seconds** anytime to clear Wi-Fi & open `PLAS-Tank-Setup` | — | `PIN_BOOT_BTN = 0` (`WIFI_RESET_HOLD_MS = 3000`) |
 
-### Tank Placement & Power Rules (Per Supervisor Mr. Nizar)
+### Tank Placement & Power Rules (Per Supervisor)
 1. **Always use the 5V 2A DC power adapter in operation:** Laptop USB ports cannot reliably supply peak ESP32 Wi-Fi TX + LCD backlight + 3 sensor boards simultaneously. Only plug Micro-USB (**must be a data cable**, not a charge-only cable) for initial USB flashing, then unplug USB and run on 5V 2A DC.
 2. **Probe Spacing Clearances in the Tank:**
    - Keep **PH-4502C** and **Turbidity** probes **$\ge 10\text{–}15\text{ cm}$ apart** and away from direct airstone/skimmer micro-bubble plumes (bubbles scatter the optical turbidity beam and cause false high NTU spikes).
