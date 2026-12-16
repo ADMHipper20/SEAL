@@ -97,7 +97,7 @@ If `lobsterfarm.cloud` uses Cloudflare DNS:
    ```
 
 ### Option B2 — Standard Linux VPS + Caddy / Nginx HTTPS Reverse Proxy
-If `lobsterfarm.cloud` points via an `A` record directly to Mr. Nizar's VPS IP:
+If `lobsterfarm.cloud` points via an `A` record directly to the host VPS IP:
 1. Run `docker compose up -d --build` (exposes `127.0.0.1:3000` / `:3000`).
 2. Install **Caddy** (automatic Let's Encrypt SSL in 3 lines) in `/etc/caddy/Caddyfile`:
    ```caddyfile

@@ -1,4 +1,15 @@
 services:
+  # 0. Auto-fix ./data directory ownership for Chainguard nonroot (uid=65532) on Linux VPS (Ubuntu)
+  init-data:
+    image: cgr.dev/chainguard/python:latest
+    user: "0:0"
+    command:
+      - "-c"
+      - "import os; [os.chown(r, 65532, 65532) for r, _, fs in os.walk('/app/data')] + [os.chown(os.path.join(r, f), 65532, 65532) for r, _, fs in os.walk('/app/data') for f in fs]"
+    volumes:
+      - ./data:/app/data
+    restart: "no"
+
   # 1. PLAS Next.js 16.4.6 Dashboard (Hardened Chainguard Node, 0 CVEs)
   web:
     image: plas-web:latest
@@ -10,21 +21,30 @@ services:
     volumes:
       # Persist live ESP32 readings.csv & forecast.json in seal/data/
       - ./data:/app/data
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
     restart: unless-stopped
 
   # 2. Zero-Dependency Python Blynk -> PLAS Bridge (Chainguard Python stdlib)
+  #    Reads BLYNK_AUTH_TOKEN & BLYNK_SERVER directly from .env (or local blynk/config.py)
   bridge:
     image: cgr.dev/chainguard/python:latest
     working_dir: /app
-    command: ["blynk/bridge_runner.py"]
+    command: ["-u", "blynk/bridge_runner.py"]
     environment:
       - PLAS_API_URL=http://web:3000/api/readings
+      - BLYNK_AUTH_TOKEN=${BLYNK_AUTH_TOKEN:-}
+      - BLYNK_SERVER=${BLYNK_SERVER:-https://sgp1.blynk.cloud}
     volumes:
       - ./blynk:/app/blynk:ro
       - ./scripts:/app/scripts:ro
       - ./data:/app/data
     depends_on:
-      - web
+      init-data:
+        condition: service_completed_successfully
+      web:
+        condition: service_started
     restart: unless-stopped
 
   # 3. On-Demand ARIMA/VAR Forecast Generator (`docker compose --profile forecast run --rm forecast`)
@@ -45,7 +65,7 @@ services:
       - tunnel
     command: tunnel --no-autoupdate run
     environment:
-      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       - web
     restart: unless-stopped
