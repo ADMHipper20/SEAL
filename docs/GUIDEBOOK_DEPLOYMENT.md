@@ -67,7 +67,7 @@ All persistent CSV/JSON files live in `./data` (bind-mounted to `/app/data` insi
 
 Cloudflare Tunnel lets you host PLAS from **any** machine (campus lab PC, laptop, or VPS) without port-forwarding or public static IP:
 
-1. Obtain your **`CLOUDFLARE_TUNNEL_TOKEN`** for `<subdomain>.skom.my.id` (configured in Cloudflare Zero Trust → Networks → Tunnels → Public Hostname pointing to `http://web:3000`).
+1. Obtain your **`CLOUDFLARE_TUNNEL_TOKEN`** for **`plas.skom.my.id`** (configured in Cloudflare Zero Trust → Networks → Tunnels → Public Hostname pointing to Docker route **`http://plas:3000`**).
 2. Paste the token into `.env`:
    ```env
    CLOUDFLARE_TUNNEL_TOKEN=eyJhIjoi...
