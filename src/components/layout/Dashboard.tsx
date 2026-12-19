@@ -13,6 +13,7 @@ import type { Snapshot } from '@/app/lib/data';
 import type { AboutSubTab, PondVisualMode, PrimaryTab } from '@/app/lib/water';
 import { Navbar, type ThemeMode } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
+import { IntroSplash } from '@/components/layout/IntroSplash';
 import { OverviewView } from '@/components/dashboard/OverviewView';
 import { ForecastView } from '@/components/dashboard/ForecastView';
 import { WaterQualityView } from '@/components/dashboard/WaterQualityView';
@@ -229,6 +230,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ snapshot }) => {
 
   return (
     <div className="app-container seal-shell">
+      <IntroSplash />
       <div className="app-main seal-shell__main">
         <Navbar
           primaryTab={primaryTab}

@@ -42,6 +42,7 @@ yarn-error.log*
 !.env.example
 blynk/config.py
 blynk/arduino/**/secrets.h
+blynk/arduino/**/secrets_mqtt.h
 
 # local runtime / bench-test telemetry logs (Rule R1: fresh deploys start clean)
 data/readings.csv

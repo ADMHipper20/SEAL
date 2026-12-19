@@ -7322,3 +7322,382 @@ html[data-theme="dark"] .seal-action-btn--primary {
   }
 }
 
+/* ==========================================================================
+   12. Hero Chart Breathing Space (Desktop 1080p, Large Monitor & Mobile)
+       Snug bottom transition + smooth fade into canvas (zero beige band!)
+   ========================================================================== */
+.pond-hero--stage:has(.pond-chart-wrapper),
+.pond-hero--stage:has(.pond-chart-wrapper) .pond-visual-viewport {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  background: var(--bg-canvas) !important;
+}
+
+.pond-visual-viewport:has(.pond-chart-wrapper) .pond-hero__fade {
+  opacity: 1 !important;
+  height: 110px;
+  z-index: 26;
+}
+
+.pond-hero--stage:has(.pond-chart-wrapper) .pond-chart-wrapper {
+  position: relative !important;
+  inset: auto !important;
+  width: 100%;
+  z-index: 28;
+  padding: 64px clamp(18px, 2.5vw, 38px) 20px !important;
+  background: linear-gradient(
+    to bottom,
+    rgba(13, 17, 23, 0.34) 0%,
+    rgba(13, 17, 23, 0.52) 72%,
+    var(--bg-canvas) 100%
+  );
+  overflow: visible !important;
+}
+
+html[data-theme="light"] .pond-hero--stage:has(.pond-chart-wrapper) .pond-chart-wrapper {
+  background: linear-gradient(
+    to bottom,
+    rgba(246, 248, 250, 0.30) 0%,
+    rgba(246, 248, 250, 0.68) 74%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.pond-hero--stage:has(.pond-chart-wrapper) .pond-chart-inner {
+  gap: 10px;
+}
+
+.pond-hero--stage:has(.pond-chart-wrapper) + .overview-sheet {
+  margin-top: 6px !important;
+}
+
+@media (max-width: 767px) {
+  .pond-hero--stage:has(.pond-chart-wrapper) .pond-chart-wrapper {
+    padding: 14px 12px 16px !important;
+    background: var(--bg-canvas) !important;
+  }
+
+  .pond-hero--stage:has(.pond-chart-wrapper) .pond-chart-wrapper .chart-card {
+    padding: 14px !important;
+  }
+
+  .pond-hero--stage:has(.pond-chart-wrapper) + .overview-sheet {
+    margin-top: 10px !important;
+  }
+}
+
+/* ==========================================================================
+   13. P.L.A.S Living-Sea Underwater Intro Splash (Photorealistic + 60fps Canvas)
+   ========================================================================== */
+.plas-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #03111f;
+  color: #f8fafc;
+  opacity: 1;
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+
+.plas-intro--fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.plas-intro__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 56%;
+  transform: scale(1.03);
+  will-change: transform;
+  animation: plasOceanDrift 3.1s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  pointer-events: none;
+  user-select: none;
+}
+
+.plas-intro__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 56% 44% at 50% 45%, rgba(3, 17, 31, 0.56) 0%, rgba(3, 17, 31, 0.18) 62%, rgba(2, 10, 20, 0.52) 100%),
+    linear-gradient(180deg, rgba(2, 12, 24, 0.25) 0%, rgba(2, 12, 24, 0.10) 50%, rgba(2, 10, 18, 0.58) 100%);
+  pointer-events: none;
+}
+
+.plas-intro__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.plas-intro__center {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 24px;
+  transform: translateY(-10px);
+  animation: plasIntroReveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.plas-intro__title {
+  margin: 0;
+  font-size: clamp(2.4rem, 5.6vw, 3.8rem);
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  padding-left: 0.32em;
+  color: #ffffff;
+  text-shadow:
+    0 2px 14px rgba(2, 12, 24, 0.78),
+    0 10px 36px rgba(14, 165, 233, 0.32);
+  line-height: 1.08;
+}
+
+.plas-intro__subtitle {
+  margin: 12px 0 28px;
+  font-size: clamp(0.86rem, 1.75vw, 1.05rem);
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  color: rgba(235, 248, 255, 0.94);
+  text-shadow: 0 2px 12px rgba(2, 12, 24, 0.85);
+}
+
+.plas-intro__bar-track {
+  position: relative;
+  width: min(280px, 70vw);
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(2, 12, 24, 0.45);
+}
+
+.plas-intro__bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7dd3fc 0%, #5eead4 55%, #ffffff 100%);
+  box-shadow: 0 0 12px rgba(125, 211, 252, 0.85);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+  animation: plasBarFill 2.38s cubic-bezier(0.22, 0.85, 0.34, 1) forwards;
+}
+
+@keyframes plasOceanDrift {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.085) translate3d(-1.1%, -0.7%, 0);
+  }
+}
+
+@keyframes plasIntroReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes plasBarFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plas-intro__photo {
+    animation: none !important;
+    transform: none !important;
+  }
+  .plas-intro__bar-fill {
+    animation-duration: 0.6s;
+  }
+}
+
+/* ==========================================================================
+   14. Mobile Navbar & Segmented Pill Precision Alignment Fixes
+   ========================================================================== */
+.seal-navbar {
+  display: flex !important;
+  align-items: center !important;
+}
+
+.seal-navbar__inner {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100%;
+}
+
+.seal-navbar__left,
+.seal-navbar__right,
+.top-bar-brand,
+.top-bar-right-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  overflow: visible !important;
+  max-width: none !important;
+}
+
+.top-brand-icon-minimal,
+.top-mode-pill,
+.bento-bell-btn,
+.seal-mobile-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  vertical-align: middle;
+}
+
+/* Ensure 1px border parity across active/inactive pill buttons so heights never jump */
+.pond-toggle-sub-btn,
+.about-subnav-btn {
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+/* Hide ugly horizontal scrollbar tracks inside segmented pills */
+.pond-toggle-glass-pill,
+.about-subnav-inner {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.pond-toggle-glass-pill::-webkit-scrollbar,
+.about-subnav-inner::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Prevent sticky touch :hover ghost highlights on mobile/touch screens */
+@media (hover: none) {
+  .pond-toggle-sub-btn:not(.active):hover,
+  .pond-toggle-sub-btn:not(.active):focus,
+  html[data-theme="dark"] .pond-toggle-sub-btn:not(.active):hover,
+  html[data-theme="dark"] .pond-toggle-sub-btn:not(.active):focus,
+  .about-subnav-btn:not(.active):hover,
+  .top-pill-btn:not(.active):hover {
+    background: transparent !important;
+    color: var(--text-secondary) !important;
+    border-color: transparent !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .seal-navbar {
+    min-height: 58px !important;
+    padding: max(7px, env(safe-area-inset-top, 0px)) 14px 7px !important;
+  }
+
+  .seal-navbar__left {
+    gap: 8px !important;
+    min-width: 0;
+  }
+
+  .seal-navbar__right {
+    gap: 8px !important;
+    margin-left: auto;
+  }
+
+  .bento-bell-btn,
+  .seal-mobile-toggle {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    border-radius: 10px !important;
+    padding: 0 !important;
+  }
+
+  .seal-mobile-backdrop,
+  .seal-mobile-drawer {
+    top: 58px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .pond-floating-controls {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+
+  .pond-toggle-glass-pill {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none !important;
+    align-items: center !important;
+    gap: 2px;
+    padding: 3px !important;
+  }
+
+  .pond-toggle-sub-btn {
+    min-height: 34px !important;
+    height: 34px;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    gap: 5px;
+  }
+
+  .pond-refresh-glass-btn {
+    flex-shrink: 0;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .seal-navbar {
+    padding-inline: 10px !important;
+  }
+
+  .top-brand-icon-minimal {
+    padding: 4px 6px !important;
+    gap: 5px !important;
+  }
+
+  .top-mode-pill {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+    min-height: 28px !important;
+  }
+}
+
+

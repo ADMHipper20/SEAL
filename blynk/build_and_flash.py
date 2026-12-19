@@ -24,8 +24,10 @@ from urllib.parse import urlparse
 
 BLYNK_DIR = Path(__file__).resolve().parent
 SKETCH_DIR = BLYNK_DIR / "arduino" / "seal_esp32_blynk"
+MQTT_SKETCH_DIR = BLYNK_DIR / "arduino" / "plas_esp32_mqtt"
 EDGENT_SKETCH_DIR = BLYNK_DIR / "arduino" / "seal_esp32_edgent"
 SECRETS_H = SKETCH_DIR / "secrets.h"
+MQTT_SECRETS_H = MQTT_SKETCH_DIR / "secrets_mqtt.h"
 CONFIG_FILE = BLYNK_DIR / "config.py"
 DEFAULT_ARDUINO_CLI = Path(r"C:\Users\nurul\tools\arduino-cli\arduino-cli.exe")
 DEFAULT_ESPOTA_PY = (
@@ -43,6 +45,7 @@ DEFAULT_ESPOTA_PY = (
 )
 PLAS_MAC_PATTERNS = ("cc-7b-5c-f1-5e-dc", "cc:7b:5c:f1:5e:dc")
 BUILD_PATH = Path(r"C:\Users\nurul\tools\arduino-build")
+MQTT_BUILD_PATH = Path(r"C:\Users\nurul\tools\arduino-build-mqtt")
 EDGENT_BUILD_PATH = Path(r"C:\Users\nurul\tools\arduino-build-edgent")
 FQBN = "esp32:esp32:esp32:PartitionScheme=min_spiffs"
 EDGENT_FQBN = "esp32:esp32:esp32:PartitionScheme=rainmaker"
@@ -249,6 +252,8 @@ def main() -> int:
     parser.add_argument("--ota-password", default="plastank2026", help="ArduinoOTA password (default: plastank2026)")
     parser.add_argument("--compile-only", action="store_true", help="Compile without uploading")
     parser.add_argument("--skip-compile", action="store_true", help="Upload pre-built binary without recompiling")
+    parser.add_argument("--mqtt", action="store_true", help="Build/flash Blynk-free Mosquitto MQTT firmware (plas_esp32_mqtt)")
+    parser.add_argument("--mqtt-host", default="", help="Override MQTT broker host/IP for --mqtt firmware")
     parser.add_argument("--edgent", action="store_true", help="Build/flash Option 2 (Blynk.Edgent phone-app pairing)")
     args = parser.parse_args()
 
@@ -257,6 +262,33 @@ def main() -> int:
         sketch = EDGENT_SKETCH_DIR
         build_dir = EDGENT_BUILD_PATH
         fqbn = EDGENT_FQBN
+    elif args.mqtt:
+        sys.path.insert(0, str(BLYNK_DIR))
+        import config  # type: ignore
+        mqtt_host = args.mqtt_host.strip() or str(getattr(config, "MQTT_HOST", "lobsterfarm.cloud")).strip()
+        mqtt_port = int(getattr(config, "MQTT_PORT", 1883))
+        mqtt_topic = str(getattr(config, "MQTT_TOPIC", "plas/tank/readings")).strip()
+        mqtt_user = str(getattr(config, "MQTT_USER", "")).strip()
+        mqtt_pass = str(getattr(config, "MQTT_PASS", ""))
+        wifi_ssid = str(getattr(config, "WIFI_SSID", "")).strip()
+        wifi_pass = str(getattr(config, "WIFI_PASS", ""))
+        wifi_sso = str(getattr(config, "WIFI_SSO_USER", "")).strip()
+        MQTT_SECRETS_H.write_text(
+            f'#pragma once\n'
+            f'static const char* WIFI_SSID     = "{c_escape(wifi_ssid)}";\n'
+            f'static const char* WIFI_PASS     = "{c_escape(wifi_pass)}";\n'
+            f'static const char* WIFI_SSO_USER = "{c_escape(wifi_sso)}";\n'
+            f'static const char* MQTT_HOST     = "{c_escape(mqtt_host)}";\n'
+            f'static const int   MQTT_PORT     = {mqtt_port};\n'
+            f'static const char* MQTT_TOPIC    = "{c_escape(mqtt_topic)}";\n'
+            f'static const char* MQTT_USER     = "{c_escape(mqtt_user)}";\n'
+            f'static const char* MQTT_PASS     = "{c_escape(mqtt_pass)}";\n',
+            encoding="utf-8",
+        )
+        print(f"[Build] Generated {MQTT_SECRETS_H.name} (Broker={mqtt_host}:{mqtt_port}, Topic={mqtt_topic})")
+        sketch = MQTT_SKETCH_DIR
+        build_dir = MQTT_BUILD_PATH
+        fqbn = FQBN
     else:
         generate_secrets_header()
         sketch = SKETCH_DIR

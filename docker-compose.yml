@@ -34,8 +34,7 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
-  # 2. Zero-Dependency Python Blynk -> PLAS Bridge (Chainguard Python stdlib)
-  #    Reads BLYNK_AUTH_TOKEN & BLYNK_SERVER directly from .env (or local blynk/config.py)
+  # 2A. Blynk Cloud Bridge (default — polls Blynk if BLYNK_AUTH_TOKEN is configured)
   bridge:
     image: cgr.dev/chainguard/python:latest
     working_dir: /app
@@ -55,7 +54,41 @@ services:
         condition: service_started
     restart: unless-stopped
 
-  # 3. On-Demand ARIMA/VAR Forecast Generator (`docker compose --profile forecast run --rm forecast`)
+  # 2B. Self-Hosted Mosquitto MQTT Stack (`docker compose --profile mqtt up -d`)
+  #     100% free & unlimited — zero Blynk token or 100k message cap!
+  mosquitto:
+    image: eclipse-mosquitto:2
+    profiles:
+      - mqtt
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  mqtt-bridge:
+    image: cgr.dev/chainguard/python:latest
+    profiles:
+      - mqtt
+    working_dir: /app
+    command: ["-u", "scripts/mqtt_bridge.py"]
+    environment:
+      - MQTT_HOST=mosquitto
+      - MQTT_PORT=1883
+      - MQTT_TOPIC=${MQTT_TOPIC:-plas/tank/readings}
+      - MQTT_USER=${MQTT_USER:-}
+      - MQTT_PASS=${MQTT_PASS:-}
+      - PLAS_API_URL=http://plas:3000/api/readings
+    volumes:
+      - ./scripts:/app/scripts:ro
+    depends_on:
+      - mosquitto
+      - web
+    restart: unless-stopped
+
+  # 3. Automated 30-Minute Forecast Scheduler (`docker compose --profile forecast up -d`)
+  #    Runs forecast.py every 30 min automatically (built-in Docker cron; skips cleanly if < 24h live data)
   forecast:
     image: plas-forecast:latest
     build:
@@ -63,10 +96,19 @@ services:
       dockerfile: dockerfile.forecast
     profiles:
       - forecast
+    command: ["python", "-u", "scripts/forecast_scheduler.py"]
+    environment:
+      - FORECAST_INTERVAL_SECONDS=${FORECAST_INTERVAL_SECONDS:-1800}
+      - MIN_LIVE_BINS=${MIN_LIVE_BINS:-48}
     volumes:
       - ./data:/app/data
+      - ./scripts:/app/scripts:ro
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
-  # 4. Optional Public HTTPS Tunnel (`docker compose --profile tunnel up -d`)
+  # 4. Public HTTPS Tunnel (`docker compose --profile tunnel up -d`)
   cloudflared:
     image: cloudflare/cloudflared:latest
     profiles:
@@ -78,12 +120,5 @@ services:
       - web
     restart: unless-stopped
 
-  # 5. Optional Self-Hosted MQTT Broker (`docker compose --profile mqtt up -d`)
-  #    100% free & unlimited (for skom.my.id / lobsterfarm.cloud without Blynk 100k cap)
-  mosquitto:
-    image: eclipse-mosquitto:2
-    profiles:
-      - mqtt
-    ports:
-      - "1883:1883"
-    restart: unless-stopped
+volumes:
+  mosquitto_data:
